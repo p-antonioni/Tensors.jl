@@ -1,4 +1,9 @@
-const DEFAULT_VOIGT_ORDER = ([1], [1 3; 4 2], [1 6 5; 9 2 4; 8 7 3])
+const DEFAULT_VOIGT_ORDER = (
+    @SMatrix([1]),
+    @SMatrix([1 3; 4 2]),
+    @SMatrix([1 6 5; 9 2 4; 8 7 3])
+    )
+
 """
     tovoigt([type::Type{<:AbstractArray}, ]A::Union{SecondOrderTensor, FourthOrderTensor}; kwargs...)
 
@@ -73,11 +78,15 @@ end
 @inline function tovoigt(::Type{<:Matrix}, A::Tensor{4, dim, T, M}; order=nothing) where {dim, T, M}
     @inbounds _tovoigt!(Matrix{T}(undef, Int(√M), Int(√M)), A, order)
 end
+# the destination element type accounts for the scaling, so e.g. `tomandel`
+# of an integer tensor gives a float array instead of an InexactError
 @inline function tovoigt(::Type{<:Vector}, A::SymmetricTensor{2, dim, T, M}; offdiagscale=one(T), order=nothing) where {dim, T, M}
-    @inbounds _tovoigt!(Vector{T}(undef, M), A, order; offdiagscale=offdiagscale)
+    Tv = typeof(zero(T) * offdiagscale)
+    @inbounds _tovoigt!(Vector{Tv}(undef, M), A, order; offdiagscale=offdiagscale)
 end
 @inline function tovoigt(::Type{<:Matrix}, A::SymmetricTensor{4, dim, T, M}; offdiagscale=one(T), order=nothing) where {dim, T, M}
-    @inbounds _tovoigt!(Matrix{T}(undef, Int(√M), Int(√M)), A, order; offdiagscale=offdiagscale)
+    Tv = typeof(zero(T) * offdiagscale)
+    @inbounds _tovoigt!(Matrix{Tv}(undef, Int(√M), Int(√M)), A, order; offdiagscale=offdiagscale)
 end
 
 """
